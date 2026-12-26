@@ -303,16 +303,18 @@ Verify the returned task, column and assignee against the request.
 
 ### Summarize a past meeting
 
-On the gateway, call `PostMeetingList`. Narrow the search with
-`requestBody.search` if needed.
+On the gateway, call `PostMeetingList` with `past_all` to include meetings
+organized by others. Use `past_mine` only for meetings the user owns.
+Narrow the search with `requestBody.search` if needed.
 
 ```json
-{"workspace":"acme","requestBody":{"scopes":["past_mine"],"limit":10}}
+{"workspace":"acme","requestBody":{"scopes":["past_all"],"limit":10}}
 ```
 
-1. Match the date, name and attendees using `GetMeetingDetail` with
-   `workspace` and `meeting_hash`. A meeting can have notes without a
-   transcript or a transcript without a recording.
+1. Past results include canceled and expired meetings. Check the status,
+   date, name and attendees using `GetMeetingDetail` with `workspace` and
+   `meeting_hash`. A meeting can have notes without a transcript or a
+   transcript without a recording.
 2. If `has_meeting_transcription` is true and access permits, call
    `GetMeetingTranscription` with the same identifiers, `page` starting at
    1 and `limit` of 30. Read `speaker_name` and `text` in

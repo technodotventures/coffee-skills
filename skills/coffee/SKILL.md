@@ -77,9 +77,10 @@ could notify someone.
 
 ## Follow up on meetings
 
-Find the right occurrence by date and attendees. On the gateway use
-`PostMeetingList` with `requestBody.scopes` set to `["past_mine"]` for the
-user's past meetings. Read `GetMeetingDetail`, then `GetMeetingTranscription`
+Match the date, attendees and status. Past results can include canceled
+and expired meetings. On the gateway, call `PostMeetingList` with
+`requestBody.scopes` set to `["past_all"]`. Use `["past_mine"]` only for
+meetings the user owns. Read `GetMeetingDetail`, then `GetMeetingTranscription`
 or the notes at `data.me.doc_hash` via `GetDocumentDocByDocHash`.
 Follow `next_page_offset` even when a page contains only a `block_fragment`.
 On the connector, use `list_meetings` with `period: "past"` and
