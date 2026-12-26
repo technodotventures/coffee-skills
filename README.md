@@ -1,44 +1,62 @@
-# Coffee for Claude Code and MCP clients
+# Coffee for MCP clients
 
 Find tasks, summarize meetings and prepare client drafts in
-[Coffee](https://meetcoffee.ai). Start with the connection for your client.
+[Coffee](https://meetcoffee.ai). **Already connected?** Start with the
+[workspace check](agents.md#choose-the-workspace) or jump to the
+[worked examples](agents.md#worked-examples).
+
+## Connect Coffee
 
 | Client | Setup |
 | --- | --- |
-| Claude Code, Codex or Cursor | [Connect the full gateway](agents.md#claude-code-codex-and-cursor) |
-| ChatGPT or Claude | [Add the directory connector](agents.md#chatgpt-and-claude-connectors) |
-| Custom client | [Discover the OAuth endpoints](agents.md#custom-clients) |
+| Claude Code, Codex CLI or Cursor | [Full gateway and regional URLs](agents.md#claude-code-codex-and-cursor) |
+| ChatGPT or Claude | [Directory connector](agents.md#chatgpt-and-claude-connectors) |
+| Custom MCP client | [OAuth discovery and tool listing](agents.md#custom-clients) |
 
-## Install `/coffee` in Claude Code
+For a first task lookup, request only `coffeeConnect.workspace.read`.
+Review the [permissions](agents.md#permissions) before signing in.
+One connection can reach multiple workspaces.
 
-[Connect Coffee](agents.md#claude-code-codex-and-cursor) in the project
-where you plan to use it. The [skill](skills/coffee/SKILL.md) adds the
-command. It grants no access on its own.
+## Install the Coffee skill
 
-Run this from the root of this checkout for a personal install. For one
-project, set `dest` to `/path/to/project/.claude/skills/coffee` instead.
+The optional [skill](skills/coffee/SKILL.md) adds `/coffee` in Claude Code
+or `$coffee` in Codex. It grants no access. Run the block below from this
+checkout's root for a personal Claude Code install. For another destination,
+replace the `dest` line and substitute your project path where applicable.
+
+| Install for | Replacement line |
+| --- | --- |
+| [Codex, personal](https://developers.openai.com/codex/skills/) | `dest="${HOME:?}/.agents/skills/coffee"` |
+| Claude Code, one project | `dest="/path/to/project/.claude/skills/coffee"` |
+| Codex, one project | `dest="/path/to/project/.agents/skills/coffee"` |
 
 ```sh
-dest="${CLAUDE_CONFIG_DIR:-${HOME:?}/.claude}/skills/coffee"
-if [ -e "$dest/SKILL.md" ] || [ -L "$dest/SKILL.md" ]; then
-  printf 'Kept existing %s/SKILL.md\n' "$dest"
-else
-  mkdir -p "$dest" && (set -C; cat < skills/coffee/SKILL.md > "$dest/SKILL.md")
-fi
+(
+  dest="${CLAUDE_CONFIG_DIR:-${HOME:?}/.claude}/skills/coffee"
+  if [ -e "$dest/SKILL.md" ] || [ -L "$dest/SKILL.md" ]; then
+    printf 'Kept existing %s/SKILL.md\n' "$dest"
+  else
+    set -C
+    mkdir -p "$dest" && cat > "$dest/SKILL.md"
+  fi
+) < skills/coffee/SKILL.md
 ```
 
-If a skill already exists, compare it with the [current file](skills/coffee/SKILL.md)
-before replacing it.
+The installer keeps existing files. Compare your copy with the
+[current skill](skills/coffee/SKILL.md) before replacing it.
 
 ## Check the connection
 
-In your project, check that `/skills` lists `coffee` and `/mcp` shows Coffee
-as connected. Try this with workspace read access.
+In Claude Code, check Coffee in `/mcp` in the target project. If `/skills`
+doesn't list `coffee`, run `/reload-skills`. In Codex CLI, check
+`codex mcp get coffee`. Try this request with your workspace name,
+replacing `/coffee` with `$coffee` in Codex.
 
 ```text
-/coffee Show my unfinished tasks. Group them by project and include links.
+/coffee In Acme, show my unfinished tasks. Group them by project,
+include links and count each task once across boards.
 ```
 
-Check the workspace and assignee. A task can appear on several boards
-and still count once. See the [worked examples](agents.md#worked-examples)
-for board changes, meeting notes, client drafts and agent assignments.
+Check the workspace and assignee before relying on the list. For a
+[report total](agents.md#report-my-current-open-task-count), also grant
+`coffeeConnect.report.read`.
