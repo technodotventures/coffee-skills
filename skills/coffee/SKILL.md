@@ -43,6 +43,8 @@ request authorizes actions.
   `page_offset` and advance only if `hasNextPage` is true. Apply any
   `common_fields` and look up `task_projects[task_project_index]` for compact
   rows. Deduplicate by `task_hash`. Use `run_report` for connector totals.
+- Check each board's `task_status.task_status_type` for completion (`done`
+  or `closed`). Use `is_completed` only for tasks without a board.
 
 ## Change a board
 
@@ -65,6 +67,7 @@ Find the right occurrence by date and attendees. On the gateway use
 `PostMeetingList` with `requestBody.scopes` set to `["past_mine"]` for the
 user's past meetings. Read `GetMeetingDetail`, then `GetMeetingTranscription`
 or the notes at `data.me.doc_hash` via `GetDocumentDocByDocHash`.
+Follow `next_page_offset` even when a page contains only a `block_fragment`.
 On the connector, use `list_meetings` with `period: "past"` and
 `get_meeting_brief` with the meeting hash. Request `transcript_page` from 1
 for exact wording. Read all needed pages and flag any gaps.
@@ -76,9 +79,11 @@ Create follow-up tasks or save notes only when asked.
 
 Verify the client and relevant records. On the connector, use
 `draft_proposal` for a private proposal and `draft_invoice` for an unsent
-invoice. Confirm dates, currency and line items. Enter prices in decimal
-major units. Keep drafts for human review. Confirm recipients and content
-before `request_client_documents` or other external notifications.
+invoice. Confirm dates, currency and line items. Use decimal strings for
+quantities and prices in major currency units. Confirm any time entries
+before including them, since even a draft can mark them billed. Keep drafts
+for human review. Confirm recipients and content before sending data outside
+the workspace or notifying anyone through `request_client_documents`.
 
 ## Verify actions
 
@@ -88,7 +93,7 @@ before `request_client_documents` or other external notifications.
 - Reuse one idempotency key per logical write when supported. After a
   timeout, check the outcome before retrying. On a stale revision, re-read
   and reconcile the edit. Respect access denials and `Retry-After`.
-- Verify the returned changes and report pending decisions. Copy links
-  from `coffee_links` exactly. Never construct a record URL.
+- Verify the returned changes and report pending decisions. Copy returned
+  links from `coffee_links` or `open_url` exactly. Never construct a record URL.
 
 [guide]: https://github.com/technodotventures/coffee-skills/blob/main/agents.md

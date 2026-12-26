@@ -102,8 +102,9 @@ many more permissions than a task needs.
 - Read tasks, boards, docs, files and agents with `coffeeConnect.workspace.read`.
   Add `coffeeConnect.workspace.write` for edits or sharing. Deletion, removing a
   participant and assigning an agent require `coffeeConnect.workspace.all`.
-- Read meetings and transcripts with `coffeeConnect.meeting.read`. Changes
-  need `coffeeConnect.meeting.write` and deletion needs `coffeeConnect.meeting.all`.
+- Read meetings and transcripts with `coffeeConnect.meeting.read`. Creating
+  meetings needs `coffeeConnect.meeting.write`. Updating or confirming a
+  meeting and managing invitations require `coffeeConnect.meeting.all`.
   Meeting notes stored as docs also require workspace access.
 - CRM, finance and portals have separate grants. Use `coffeeConnect.crm.read`,
   `coffeeConnect.finance.read` or `coffeeConnect.portal.read` for reads and
@@ -112,8 +113,9 @@ many more permissions than a task needs.
 - Reports need `coffeeConnect.report.read` and read access to each source.
   The service catalog uses `coffeeConnect.catalog.read`. Booking types and
   availability templates use `coffeeConnect.service.read`.
-- Use `messenger:read` to read chat and `messenger:write` to send. Look up
-  exact scopes for bookings, profile, apps and client requests in discovery.
+- Use `messenger:read` to read chat and `messenger:write` to send. Requesting
+  client documents needs `coffeeConnect.clientApps.write`. Look up exact
+  scopes for bookings, profiles and apps in discovery.
 - Approval decisions belong to people. Never request the separate
   `coffeeConnect.approval.all` scope or approve work on the user's behalf.
 
@@ -167,6 +169,9 @@ Omitting the assignee includes other people's tasks.
 For both tools, read `result` and deduplicate by `task_hash`. On compact
 pages, apply `common_fields` to each row and recover its board memberships
 from `task_projects[task_project_index]`. A task can belong to several boards.
+Check each project's `task_status.task_status_type`. Both `done` and `closed`
+mean complete. A `stopped` task ended without completion. Use `is_completed`
+only for tasks without a board.
 
 1. If `next_page_offset` has a value, pass it as `page_offset` with the
    **same page, limit and filters**, even on the last page.
@@ -190,7 +195,7 @@ and `search`. Check the matches before creating a card with `PostTask`.
     "title": "Follow up with Sami",
     "priority": "High",
     "task_project_status": [
-      {"project_hash": "project1", "task_status_hash": "todo1"}
+      {"project_hash": "project1", "task_status_hash": "column1"}
     ]
   }
 }
@@ -253,8 +258,12 @@ On the gateway, call `PostMeetingList`. Narrow the search with
    smaller limit. If access is denied, stop that read and tell the user.
 3. For notes, pass `data.me.doc_hash`, when present, to
    `GetDocumentDocByDocHash` as `doc_hash` alongside `workspace`. Read
-   `data.result.blocks`, finishing each `data.next_page_offset` before
-   advancing by `data.result.blocks_pagination.hasNextPage`.
+   `data.result.blocks`. Follow `data.next_page_offset` as `page_offset`
+   even when the block list is empty. A large block can arrive in
+   `data.result.block_fragment`. Join its `json` pieces in order for the
+   same ID and version until `complete` is true, then parse the block.
+   Clear the offset before advancing to another page when
+   `data.result.blocks_pagination.hasNextPage` is true.
 
 On the connector, use `list_meetings` with `period` set to `past`. If you
 already have the hash, go directly to `get_meeting_brief`. Request
@@ -264,7 +273,8 @@ already have the hash, go directly to `get_meeting_brief`. Request
 Separate decisions from proposals. Identify missing owners, deadlines and
 source material. Only save a document or create tasks if asked. For a new
 document on the full gateway, use `PostDocument` and return its
-`coffee_links.doc_hash.url` when available.
+`coffee_links.doc_hash.url` when available. Keep `doc_hash` for the doc
+and any approved sharing. The separate `document_hash` addresses its blocks.
 
 ```json
 {
@@ -301,10 +311,10 @@ calling `PostAiAgentsAssignTask` on the gateway.
 
 - `unassigned` rejects a conflicting assignment. On conflict, inspect the
   existing run. Never drop the precondition to force another attempt.
-- Omit `start_now` to start immediately. With `false`, a card in a
+- Omit `start_now` to request an immediate start. With `false`, a card in a
   `not_started` column waits for an active column, though the agent may
-  already add a plan or checklist. Active or unboarded tasks can start
-  immediately even with `false`.
+  already add a plan or checklist. Tasks in active columns or without a
+  board can start immediately even with `false`.
 - `enqueued` indicates dispatch. Report the actual `status` and optional
   `queue_position`. Use `GetTaskAgentRuns` with `workspace` and `task_hash`,
   following `next_cursor` as `cursor` to find the matching run in `data.runs`.
@@ -316,8 +326,10 @@ calling `PostAiAgentsAssignTask` on the gateway.
 ## Guardrails
 
 - Confirm recipients and content before sending messages, requesting client
-  documents or notifying assignees. Keep proposals, invoices, campaigns and
-  portal edits as drafts for human review.
+  documents, notifying assignees or sharing data outside the workspace.
+  Keep proposals, invoices, campaigns and portal edits as drafts for human
+  review. Confirm any time entries before including them in an invoice.
+  Even an unsent draft can mark those entries as billed.
 - Confirm sharing, permission changes, deletion and other irreversible actions.
   For bulk changes, give the record count and get approval first.
   Leave credentials, payments, refunds and signatures to the user.
