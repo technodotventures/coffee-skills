@@ -1,47 +1,44 @@
 # Coffee for Claude Code and MCP clients
 
-Use [Coffee](https://meetcoffee.ai) to find tasks, turn meeting decisions into
-board updates and prepare client drafts for review.
+Find tasks, summarize meetings and prepare client drafts in
+[Coffee](https://meetcoffee.ai). Start with the connection for your client.
 
-## Connect Coffee
+| Client | Setup |
+| --- | --- |
+| Claude Code, Codex or Cursor | [Connect the full gateway](agents.md#claude-code-codex-and-cursor) |
+| ChatGPT or Claude | [Add the directory connector](agents.md#chatgpt-and-claude-connectors) |
+| Custom client | [Discover the OAuth endpoints](agents.md#custom-clients) |
 
-Follow the [connection guide](agents.md#connect) for Claude Code, Codex,
-Cursor, ChatGPT, Claude or a custom MCP client. Choose the endpoint for your
-client and region. Review the permissions in your browser. Read access to
-workspace content is enough for the task example below.
+## Install `/coffee` in Claude Code
 
-## Install the Claude Code skill
+[Connect Coffee](agents.md#claude-code-codex-and-cursor) in the project
+where you plan to use it. The [skill](skills/coffee/SKILL.md) adds the
+command. It grants no access on its own.
 
-The [Coffee skill](skills/coffee/SKILL.md) adds `/coffee` to Claude Code.
-Installing it and connecting to Coffee are separate steps.
-
-From the root of this checkout, install the skill for your account. The
-command uses Claude Code's configuration directory and preserves an existing
-skill. For a project install, replace the first line with
-`dest="/path/to/your/project/.claude/skills/coffee"` using your project path.
+Run this from the root of this checkout for a personal install. For one
+project, set `dest` to `/path/to/project/.claude/skills/coffee` instead.
 
 ```sh
 dest="${CLAUDE_CONFIG_DIR:-${HOME:?}/.claude}/skills/coffee"
 if [ -e "$dest/SKILL.md" ] || [ -L "$dest/SKILL.md" ]; then
   printf 'Kept existing %s/SKILL.md\n' "$dest"
 else
-  mkdir -p "$dest" && cp -n skills/coffee/SKILL.md "$dest/"
+  mkdir -p "$dest" && (set -C; cat < skills/coffee/SKILL.md > "$dest/SKILL.md")
 fi
 ```
 
-If the command kept an existing file, compare it with the checkout before
-updating it.
+If a skill already exists, compare it with the [current file](skills/coffee/SKILL.md)
+before replacing it.
 
-## Check the installation
+## Check the connection
 
-Open Claude Code in the project where you added the server. Check that
-`/skills` lists `coffee` and `/mcp` shows a connected Coffee server, then try
-this read-only request.
+In your project, check that `/skills` lists `coffee` and `/mcp` shows Coffee
+as connected. Try this with workspace read access.
 
 ```text
 /coffee Show my unfinished tasks. Group them by project and include links.
 ```
 
-Check that the results belong to the intended workspace and include only
-tasks assigned to you. The [worked examples](agents.md#worked-examples)
-cover board changes, meeting notes and Coffee agents.
+Check the workspace and assignee. A task can appear on several boards
+and still count once. See the [worked examples](agents.md#worked-examples)
+for board changes, meeting notes, client drafts and agent assignments.
