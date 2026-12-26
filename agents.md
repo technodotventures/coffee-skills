@@ -264,10 +264,14 @@ and `search`. Check the matches before creating a card with `PostTask`.
 ```
 
 Omitting `task_assignee` assigns the new task to its creator. Keep the
-returned `data.task_hash` and `data.revision`. To move an existing card,
-read `data.task` with `GetTaskByTaskHash` and send its latest revision as a
-string in `PatchTaskByTaskHash`. Moving to an active column can start a
-staged agent. Confirm that side effect first.
+returned `data.task_hash` and `data.revision`.
+
+To move a card, read `data.task` with `GetTaskByTaskHash`. Check that it
+still belongs to the intended board. In `PatchTaskByTaskHash`, send the
+latest revision as a string and the destination column's `task_status_hash`.
+This rejects a move if the card has left the board. Sending
+`task_project_status` can add it back. Confirm any move that could start
+a staged agent.
 
 ```json
 {
@@ -275,9 +279,7 @@ staged agent. Confirm that side effect first.
   "task_hash": "task1",
   "requestBody": {
     "baseRevision": "3",
-    "task_project_status": [
-      {"project_hash": "project1", "task_status_hash": "active1"}
-    ]
+    "task_status_hash": "active1"
   }
 }
 ```
@@ -285,10 +287,10 @@ staged agent. Confirm that side effect first.
 For a requested comment, call `PostTaskComment` with `workspace`,
 `task_hash` and the text in `requestBody.text`.
 
-On the connector, check `list_tasks` for duplicates and column IDs. Use
-`save_task` with a title, `project_hash` and `task_status_hash` for a new
-board task. For a move, omit `project_hash` and `meeting_hash` and pass
-the current `revision` as `base_revision`.
+On the connector, call `list_tasks` with `project_hash` to check for
+duplicates and find column IDs. Use `save_task` with a title, `project_hash`
+and `task_status_hash` for a new board task. For a move, omit `project_hash`
+and `meeting_hash` and pass the current `revision` as `base_revision`.
 
 ```json
 {

@@ -68,8 +68,9 @@ could notify someone.
 
 - On the gateway, use `GetProject` and `GetTaskStatus`. Create with
   `PostTask` using `requestBody.task_project_status` for placement.
-  Edit with `PatchTaskByTaskHash` using `task_hash` and the latest
-  `revision` as `requestBody.baseRevision`.
+  For a move, check the board and latest `revision` in `GetTaskByTaskHash`.
+  Call `PatchTaskByTaskHash` with `task_hash` and put `task_status_hash`
+  and the revision string as `baseRevision` in `requestBody`.
 - On the connector, pass `project_hash` to `list_tasks` for column IDs.
   Create a board task with `save_task`, a title, `project_hash` and
   `task_status_hash`. To move it, use `task_hash`, `base_revision` and
