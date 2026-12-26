@@ -47,9 +47,11 @@ request authorizes actions.
   with the same page, limit and filters. Once absent or null, remove
   `page_offset` and advance only if `hasNextPage` is true. Apply any
   `common_fields` and look up `task_projects[task_project_index]` for compact
-  rows. Deduplicate by `task_hash`. Use `run_report` for connector totals.
-- Check each board's `task_status.task_status_type` for completion (`done`
-  or `closed`). Use `is_completed` only for tasks without a board.
+  rows. Count each `task_hash` once but retain all relevant board placements.
+  Use `run_report` for connector totals.
+- A task is complete across boards when every placement's
+  `task_status.task_status_type` is `done` or `closed`. Use `is_completed`
+  only for tasks without a board.
 
 ## Change a board
 
@@ -98,7 +100,9 @@ the workspace or notifying anyone through `request_client_documents`.
 - Reuse one idempotency key per logical write when supported. After a
   timeout, check the outcome before retrying. On a stale revision, re-read
   and reconcile the edit. Respect access denials and `Retry-After`.
-- Verify the returned changes and report pending decisions. Copy returned
-  links from `coffee_links` or `open_url` exactly. Never construct a record URL.
+- Verify the returned changes and report pending decisions. Copy links from
+  `coffee_links` or `open_url` exactly. For a missing task link, look up the
+  task with `GetTaskByTaskHash` or use the connector's `open_in_coffee` with
+  `type: "task"` and the task hash in `hash`. Never construct a record URL.
 
 [guide]: https://github.com/technodotventures/coffee-skills/blob/main/agents.md
