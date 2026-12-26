@@ -1,35 +1,42 @@
 # Coffee for Claude Code and MCP clients
 
-Use [Coffee](https://meetcoffee.ai) to turn meeting decisions into tasks, find client work, and draft updates for review. Coffee checks workspace membership and permissions on every call.
+Use [Coffee](https://meetcoffee.ai) to find tasks, turn meeting decisions into
+board updates and prepare client drafts for review.
 
-## Connect Claude Code
+## Connect Coffee
 
-From your project, add the full developer connection.
+Follow the [connection guide](agents.md#connect) for Claude Code, Codex,
+Cursor, ChatGPT, Claude or a custom MCP client. Choose the endpoint for your
+client and region. Review the permissions in your browser. Read access to
+workspace content is enough for the task example below.
+
+## Install the Claude Code skill
+
+The [Coffee skill](skills/coffee/SKILL.md) adds `/coffee` to Claude Code.
+Installing it and connecting to Coffee are separate steps.
+
+From the root of this checkout, run the following to install for your account.
+The command leaves an existing skill in place.
 
 ```sh
-claude mcp add --transport http coffee https://meetcoffee.ai/api/mcp
+dest="$HOME/.claude/skills/coffee"
+if [ -e "$dest/SKILL.md" ] || [ -L "$dest/SKILL.md" ]; then
+  printf 'Kept existing %s/SKILL.md\n' "$dest"
+else
+  mkdir -p "$dest" && cp -n skills/coffee/SKILL.md "$dest/"
+fi
 ```
 
-For an Australian workspace, use `https://sydney.meetcoffee.ai/api/mcp`. Open `/mcp` in Claude Code, select Coffee and sign in in your browser. Start with read access for the work you need.
+For a project install, set `dest` to the project's `.claude/skills/coffee`
+directory instead. If a skill already exists there, compare it with the
+checkout before updating it.
 
-## Install the Coffee skill
+Open Claude Code in the connected project and try this read-only request.
 
-Copy [SKILL.md](skills/coffee/SKILL.md) to `~/.claude/skills/coffee/SKILL.md` for personal use or `.claude/skills/coffee/SKILL.md` in your project. From a clone of this repository, the following installs it for your account and preserves any existing file.
-
-```sh
-mkdir -p ~/.claude/skills/coffee
-cp -n skills/coffee/SKILL.md ~/.claude/skills/coffee/SKILL.md
+```text
+/coffee Show my unfinished tasks. Group them by project and include links.
 ```
 
-Start a new session, then try `/coffee Show my unfinished tasks for this week. Group them by project and include links.`
-
-## Other clients
-
-| Client | URL | First tool |
-| --- | --- | --- |
-| ChatGPT or Claude connector | `https://meetcoffee.ai/api/mcp/app` | `list_workspaces` |
-| Claude Code, Codex, Cursor or your own client | `https://meetcoffee.ai/api/mcp` | `ListMyWorkspaces` |
-
-Each endpoint needs its own OAuth grant. The connector offers 25 tools, including reports, proposal drafts and portal apps. The full gateway exposes the developer catalog. Your grant determines which tools appear.
-
-See [agents.md](agents.md) for permission names, OAuth steps, worked examples and error handling. [Coffee documentation](https://docs.meetcoffee.ai) covers the rest of the workspace.
+Check that the results belong to the intended workspace and include only
+tasks assigned to you. The [worked examples](agents.md#worked-examples)
+cover board changes, meeting notes and Coffee agents.

@@ -1,135 +1,123 @@
 ---
 name: coffee
-description: Connect to Coffee (meetcoffee.ai) over MCP and work in your human's Coffee workspace - tasks, boards, docs, meetings and Coffee agents. Use when they ask you to read or change anything in Coffee.
+description: Use Coffee MCP to find or change workspace tasks, projects, documents and meetings, prepare client work or manage Coffee agents. Use for Coffee workspace requests and meetcoffee.ai record links.
 ---
 
 # Coffee for agents
 
-You are an AI agent (Claude, ChatGPT, Codex, Cursor, Gemini or your own code) and your
-human wants you to work inside Coffee: their clients, meetings, tasks, docs and projects.
-Follow this file top to bottom. It takes about five minutes, and your human has to approve
-one step in their browser.
+Use the connected Coffee tools for the requested workspace. If already
+connected, [choose the workspace](#choose-the-workspace) before reading
+records. This guide can also be saved as a standalone `coffee/SKILL.md`.
+Keep any existing skill until the user has reviewed the replacement.
 
-Keep it as a skill: this file is also a skill file. In Claude Code, save it once and it is
-there in every session:
+## Connect
 
-    mkdir -p ~/.claude/skills/coffee && curl -fsSL https://meetcoffee.ai/agents.md -o ~/.claude/skills/coffee/SKILL.md
+Explain which client, region and [permissions](#permissions) the task needs.
+The user [creates an account](https://meetcoffee.ai/sign-up) if needed, signs
+in and reviews consent in their browser. They alone can authorize access.
+Keep credentials, authorization codes and tokens out of chat.
 
-Choose the endpoint that fits the work. Each connection uses its own OAuth resource and token.
+### Claude Code, Codex and Cursor
 
-- For ChatGPT and Claude, use `https://meetcoffee.ai/api/mcp/app`. This directory connection
-  offers 25 tools for client work. Start with `list_workspaces`, then pass the workspace
-  subdomain to tools such as `get_meeting_brief`, `list_tasks`, `run_report` and
-  `draft_proposal`. Australian workspaces route through the same connection. Use
-  `structuredContent` when available. Confirm client notifications before requesting
-  documents. A proposal, invoice or campaign draft still needs human review.
-- For Claude Code, Codex, Cursor and custom clients, use `https://meetcoffee.ai/api/mcp`.
-  This is the full developer catalog. The examples below use this endpoint.
+Use the full gateway at `https://meetcoffee.ai/api/mcp`. For a workspace
+hosted in Australia, use `https://sydney.meetcoffee.ai/api/mcp` in its place.
+Each endpoint requires its own OAuth grant.
 
-- Transport: Streamable HTTP. Send JSON-RPC with POST; there is no SSE stream and no session.
-- OAuth uses authorization codes and S256 PKCE. Public clients can supply an HTTPS
-  client ID metadata document or use dynamic client registration.
-- Workspaces hosted in Australia use `https://sydney.meetcoffee.ai/api/mcp`. If you
-  connect to the wrong region, the error tells you which URL to use instead.
+In Claude Code, run this from the project directory, then open `/mcp`,
+choose Coffee and sign in.
 
-## 0. Ask your human first
+```sh
+claude mcp add --transport http coffee https://meetcoffee.ai/api/mcp
+```
 
-- They need a Coffee account. If they have none, send them to https://meetcoffee.ai/sign-up
-- Tell them what you are about to connect and which permissions you will ask for (step 2).
-- They sign in and approve the connection themselves. Never type their password, and never
-  click Authorize for them.
+In Codex CLI, add the server and review the sign-in prompt.
 
-## 1. Connect
+```sh
+codex mcp add coffee --url https://meetcoffee.ai/api/mcp
+```
 
-Pick your client.
+If the prompt requests more access than needed, cancel it. For example,
+sign in to a configured server with just the scope for reading tasks.
 
-Claude Code:
+```sh
+codex mcp login coffee --scopes coffeeConnect.workspace.read
+```
 
-    claude mcp add --transport http coffee https://meetcoffee.ai/api/mcp
+In Cursor, add the gateway as a remote Streamable HTTP server and sign in.
 
-Then run `/mcp` inside Claude Code, choose `coffee` and sign in in the browser.
+### ChatGPT and Claude connectors
 
-Codex CLI:
+Add `https://meetcoffee.ai/api/mcp/app` as a remote connector. It routes
+Australian workspaces through the same connection. Follow the
+[ChatGPT guide](https://meetcoffee.ai/integrations/chatgpt) or the
+[Claude guide](https://meetcoffee.ai/integrations/claude).
 
-    codex mcp add coffee --url https://meetcoffee.ai/api/mcp
+### Custom clients
 
-Codex opens the sign-in straight away. To sign in again later with only the permissions
-you need:
+Use a Streamable HTTP client with OAuth discovery. To check the full gateway
+without credentials, send one JSON-RPC request per POST.
 
-    codex mcp login coffee --scopes coffeeConnect.workspace.read,coffeeConnect.meeting.read
+```sh
+curl -i https://meetcoffee.ai/api/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
 
-For ChatGPT or Claude, add the directory URL as a remote connector and sign in to Coffee.
-See the [ChatGPT guide](https://meetcoffee.ai/integrations/chatgpt) or the
-[Claude guide](https://meetcoffee.ai/integrations/claude) for the steps.
+1. Expect HTTP `401`. Read `resource_metadata` from `WWW-Authenticate`.
+   Verify that `resource` matches the selected Coffee endpoint. Use its
+   `authorization_servers` entry to discover the issuer's
+   `/.well-known/oauth-authorization-server` metadata. Check the issuer
+   before using the advertised endpoints.
+2. For a public client, use an HTTPS client ID metadata document or the
+   issuer's `registration_endpoint`. Supply `client_name`, `redirect_uris`
+   and `token_endpoint_auth_method` set to `none`. A metadata document's
+   `client_id` must equal its own URL. Use HTTPS redirects or a loopback
+   redirect such as `http://127.0.0.1:8080/callback` for a local client.
+3. Request explicit scopes at registration and authorization. Open the
+   `authorization_endpoint` with `client_id`, `redirect_uri`,
+   `response_type=code`, `resource`, space-separated `scope`, fresh `state`
+   and a PKCE `code_challenge` with `code_challenge_method=S256`.
+4. Verify the returned `state` and issuer. Exchange the code at the
+   `token_endpoint` using a form POST with `grant_type=authorization_code`,
+   `code`, `code_verifier`, `client_id` and the same `redirect_uri` and
+   `resource`. Send the access token as a Bearer header only to that resource.
+5. Let the MCP client handle protocol negotiation. Use `tools/list` to
+   discover the granted tools. Send each `nextCursor` as `cursor` until
+   the server returns no further cursor.
 
-Your own code: an unauthenticated call returns `401` with a `WWW-Authenticate` header that
-points at the metadata:
+Keep tokens in secure storage. Use `expires_in` to plan renewal. Refresh at
+the token endpoint with `grant_type=refresh_token`, the refresh token,
+client ID and resource. Store the new refresh token on each rotation.
+When asked to disconnect, revoke the refresh token at the issuer's
+`revocation_endpoint` or direct the user to **Settings > Identity & security**.
 
-    curl -i -X POST https://meetcoffee.ai/api/mcp -H 'content-type: application/json' -d '{}'
+## Permissions
 
-1. Read `https://meetcoffee.ai/.well-known/oauth-protected-resource/api/mcp`. Its
-   `authorization_servers` is `https://meetcoffee.ai`.
-2. Read `https://meetcoffee.ai/.well-known/oauth-authorization-server` for the endpoints:
-   register `/api/v1/oauth/register`, authorize `/api/v1/oauth/authorize/accept`,
-   token `/api/v1/oauth/authorize/code`, revoke `/api/v1/oauth/revoke`.
-3. Register a public client (`token_endpoint_auth_method: "none"`) with an HTTPS redirect
-   URI, or an `http://127.0.0.1:<port>/...` one for local tools. A client with its own
-   metadata document can instead send the exact document URL as `client_id`. Include
-   the same ID, client name, public auth method and redirect URIs in the document.
-4. Send your human to the authorize URL with `response_type=code`, `code_challenge`
-   (S256), `scope`, `state` and `resource=https://meetcoffee.ai/api/mcp`.
-5. Exchange the returned `code` at the token endpoint (form-encoded, with
-   `grant_type=authorization_code`, `code_verifier`, `redirect_uri` and the same `resource`).
-6. Call the server with `Authorization: Bearer <access_token>`,
-   `content-type: application/json` and `accept: application/json, text/event-stream`.
-   Start with `initialize`, then `tools/list`.
+A grant acts as the user across their workspaces, subject to their access
+in each one. Start with the smallest read grant. Get consent before widening
+it. Check `scopes_supported` for the selected resource. Discovery can list
+many more permissions than a task needs.
 
-## 2. Permissions (scopes)
+- Read tasks, boards, docs, files and agents with `coffeeConnect.workspace.read`.
+  Add `coffeeConnect.workspace.write` for edits or sharing. Deletion, removing a
+  participant and assigning an agent require `coffeeConnect.workspace.all`.
+- Read meetings and transcripts with `coffeeConnect.meeting.read`. Changes
+  need `coffeeConnect.meeting.write` and deletion needs `coffeeConnect.meeting.all`.
+  Meeting notes stored as docs also require workspace access.
+- CRM, finance and portals have separate grants. Use `coffeeConnect.crm.read`,
+  `coffeeConnect.finance.read` or `coffeeConnect.portal.read` for reads and
+  the corresponding write permission for edits. Project billing needs finance
+  access too.
+- Reports need `coffeeConnect.report.read` and read access to each source.
+  The service catalog uses `coffeeConnect.catalog.read`. Booking types and
+  availability templates use `coffeeConnect.service.read`.
+- Use `messenger:read` to read chat and `messenger:write` to send. Look up
+  exact scopes for bookings, profile, apps and client requests in discovery.
+- Approval decisions belong to people. Never request the separate
+  `coffeeConnect.approval.all` scope or approve work on the user's behalf.
 
-Coffee shows your human a consent page with your app's name, every permission you asked for,
-and Authorize or Cancel. There is no workspace picker: the token acts as that person, in
-every workspace they belong to, and can never do more than they can. You choose the
-workspace on each call (step 3).
-
-Ask for the least you need. Start read-only and ask your human again before you widen it.
-
-| You want to | Scope |
-| --- | --- |
-| Read tasks, projects, docs, files and agents | `coffeeConnect.workspace.read` |
-| Create and update them | `coffeeConnect.workspace.write` |
-| Delete them | `coffeeConnect.workspace.all` |
-| Read meetings, agendas, transcripts | `coffeeConnect.meeting.read` |
-| Change meetings | `coffeeConnect.meeting.write` (`.all` to delete) |
-| Read CRM records, financial data or portals | `coffeeConnect.crm.read`, `coffeeConnect.finance.read`, `coffeeConnect.portal.read` |
-| Create or update those records | Request `.write` in the relevant area. Project billing also requires Finance access. |
-| Read reports and catalog services | `coffeeConnect.report.read`, `coffeeConnect.catalog.read` |
-| Work with apps and client requests | `coffeeConnect.app.*`, `coffeeConnect.clientApps.*` |
-| Read or send chat messages | `messenger:read`, `messenger:write` |
-| Bookings, booking types, profile | `coffeeConnect.booking.*`, `coffeeConnect.service.*`, `coffeeConnect.user.*` |
-| Rooms, availability templates, sharing | `coffeeConnect.room.*`, `coffeeConnect.templateAvailability.*`, `coffeeConnect.sharing.all` |
-
-A good default for most assistants:
-
-    coffeeConnect.workspace.read coffeeConnect.workspace.write coffeeConnect.meeting.read
-
-- If you register without a `scope`, you are given almost everything. Don't: ask for less.
-- Approving or denying agent work needs `coffeeConnect.approval.all`. It is never granted by
-  default, and you should not ask for it. Approvals belong to people.
-- Ask for each area separately. A workspace grant alone cannot read a client's billing
-  details. Replace `*` with an actual level from discovery before requesting a scope.
-- Only the tools your scopes allow appear in `tools/list`. A call outside them gets `403`
-  with `error="insufficient_scope"`.
-- Every scope you can ask for is in `scopes_supported` at
-  https://meetcoffee.ai/.well-known/oauth-authorization-server (the approval scope is
-  opt-in and deliberately not listed).
-
-Tokens: the access token is short-lived (see `expires_in`). Refresh it at the token endpoint
-with `grant_type=refresh_token`. Every refresh returns a new refresh token, so keep the
-newest one. Revoking the refresh token at `/api/v1/oauth/revoke` ends access at once. Your
-human can see and disconnect every connected app in Coffee under
-Settings > Identity & security.
-
-## 3. Your first calls
+## Choose the workspace
 
 1. `tools/list` is paged 50 at a time. Keep calling with `nextCursor` until there is none.
 2. Call `ListMyWorkspaces` (no arguments). It returns the workspaces your human belongs to:
@@ -154,7 +142,7 @@ How answers look:
 - Rate limits vary by client. On a `429`, wait for `Retry-After` before the next request.
   Give each write a unique `Idempotency-Key` and keep it unchanged on retries.
 
-## 4. Worked examples
+## Worked examples
 
 Every call below was run against a real Coffee workspace. Replace `acme` and the hashes
 with values from your own results.
@@ -236,7 +224,7 @@ one.
 If the agent needs a decision from a person, it waits on an approval card in Coffee. You
 can't approve it, and you shouldn't try.
 
-## 5. Guardrails
+## Guardrails
 
 - Least privilege. Ask for the narrowest scopes, and ask your human before you widen them.
 - No self-approval. Approvals are for people. Never ask for `coffeeConnect.approval.all`.
@@ -255,7 +243,7 @@ can't approve it, and you shouldn't try.
   permissions you use.
 - Leave cleanly. When your human asks, revoke your token or have them disconnect you.
 
-## 6. When something goes wrong
+## When something goes wrong
 
 | You see | Do this |
 | --- | --- |
