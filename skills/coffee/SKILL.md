@@ -6,17 +6,22 @@ description: Use Coffee at meetcoffee.ai to find workspace records, summarize me
 # Coffee
 
 Use the connected Coffee MCP tools. If Claude Code lacks the server, offer
-the command below. For Australian workspaces, substitute
-`https://sydney.meetcoffee.ai/api/mcp`. See the [connection guide][guide]
-for other clients and OAuth details.
+this project-local setup from the project's terminal. It grants read access
+to workspace content after consent. For Australian workspaces, substitute
+`https://sydney.meetcoffee.ai/api/mcp`.
 
 ```sh
-claude mcp add --transport http coffee https://meetcoffee.ai/api/mcp
+claude mcp add-json coffee '{
+  "type": "http",
+  "url": "https://meetcoffee.ai/api/mcp",
+  "oauth": {"scopes": "coffeeConnect.workspace.read"}
+}'
 ```
 
-Explain the minimum permissions needed. The user opens `/mcp` in Claude
-Code and approves access in their browser. Ask before widening access.
-Keep credentials, tokens and authorization codes out of chat.
+Choose the [minimum permissions][guide] for the request. Ask before widening
+access. For meetings, include `coffeeConnect.meeting.read`. Separate
+multiple scopes with spaces. The user opens `/mcp` and approves access in
+their browser. Keep credentials, tokens and authorization codes out of chat.
 
 ## Choose a workspace
 

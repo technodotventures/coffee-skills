@@ -23,27 +23,41 @@ Use the full gateway at `https://meetcoffee.ai/api/mcp`. For a workspace
 hosted in Australia, use `https://sydney.meetcoffee.ai/api/mcp` in its place.
 Each endpoint requires its own OAuth grant.
 
-In Claude Code, run this from the project directory, then open `/mcp`,
-choose Coffee and sign in.
+The examples below request only the permission needed to read tasks. For
+other work, choose the [permissions](#permissions) with the user before
+signing in. If the consent screen requests more access, cancel and check
+the server configuration.
+
+**Claude Code** — Run this in a terminal from the project directory.
+The server is local to that project, even if the skill is installed for
+your account. Use a space-separated string for multiple scopes.
 
 ```sh
-claude mcp add --transport http coffee https://meetcoffee.ai/api/mcp
+claude mcp add-json coffee '{
+  "type": "http",
+  "url": "https://meetcoffee.ai/api/mcp",
+  "oauth": {"scopes": "coffeeConnect.workspace.read"}
+}'
 ```
 
-In Codex CLI, add the server and review the sign-in prompt.
+Open `/mcp` in Claude Code, choose Coffee and sign in.
+
+**Codex CLI** — Add or update the Coffee section in `~/.codex/config.toml`
+(or `$CODEX_HOME/config.toml` if configured). Use an array of scopes.
+
+```toml
+[mcp_servers.coffee]
+url = "https://meetcoffee.ai/api/mcp"
+scopes = ["coffeeConnect.workspace.read"]
+```
+
+Sign in from the terminal after saving the configuration.
 
 ```sh
-codex mcp add coffee --url https://meetcoffee.ai/api/mcp
+codex mcp login coffee
 ```
 
-If the prompt requests more access than needed, cancel it. For example,
-sign in to a configured server with just the scope for reading tasks.
-
-```sh
-codex mcp login coffee --scopes coffeeConnect.workspace.read
-```
-
-In Cursor, add the gateway as a remote Streamable HTTP server and sign in.
+**Cursor** — Add the gateway as a remote Streamable HTTP server and sign in.
 
 ### ChatGPT and Claude connectors
 
@@ -74,8 +88,10 @@ curl -i https://meetcoffee.ai/api/mcp \
    and `token_endpoint_auth_method` set to `none`. A metadata document's
    `client_id` must equal its own URL. Use HTTPS redirects or a loopback
    redirect such as `http://127.0.0.1:8080/callback` for a local client.
-3. Request explicit scopes at registration and authorization. Open the
-   `authorization_endpoint` with `client_id`, `redirect_uri`,
+3. Set `scope` explicitly during dynamic registration. Omitting it can
+   register the client for every advertised permission. Authorization can
+   narrow the registered set. Open the `authorization_endpoint` with
+   `client_id`, `redirect_uri`,
    `response_type=code`, `resource`, space-separated `scope`, fresh `state`
    and a PKCE `code_challenge` with `code_challenge_method=S256`.
 4. Verify the returned `state` and issuer. Exchange the code at the
@@ -348,6 +364,9 @@ calling `PostAiAgentsAssignTask` on the gateway.
 
 - **401** — Refresh once if possible. If that fails, let the user reconnect.
 - **403** — For `insufficient_scope`, explain the minimum permission needed.
+  With consent, update the configured scopes and sign in again. A refresh
+  cannot widen a grant. If dynamic registration excluded a required scope,
+  register a client with the agreed scopes before signing in.
   For `NEED_ASK_PERMISSION_PRIVACY`, respect the denial and stop that read.
 - **Workspace errors** — On `WORKSPACE_UNAVAILABLE`, check active memberships.
   On `WORKSPACE_REGION_MISMATCH`, use the full gateway's returned `mcp_url`
