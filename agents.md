@@ -114,9 +114,12 @@ When asked to disconnect, revoke the refresh token at the issuer's
 
 A grant acts as the user across their workspaces, subject to their access
 in each one. Start with the smallest read grant. Get consent before widening
-it. The list below covers the full gateway. The directory connector offers a
-subset. Check the selected resource's `scopes_supported` and the tools it
-actually lists. A wider grant cannot add gateway tools to the connector.
+it. Read and write are separate permissions. Keep read access when an edit
+requires looking up a record or verifying the result.
+
+The directory connector offers a subset of the gateway's permissions.
+Check the selected resource's `scopes_supported` and the tools it lists.
+A wider grant cannot add gateway tools to the connector.
 
 - Read tasks, boards, docs, files and agents with `coffeeConnect.workspace.read`.
   Add `coffeeConnect.workspace.write` for edits or sharing. Deletion, removing a
@@ -137,6 +140,21 @@ actually lists. A wider grant cannot add gateway tools to the connector.
   scopes for bookings, profiles and apps in discovery.
 - Approval decisions belong to people. Never request the separate
   `coffeeConnect.approval.all` scope or approve work on the user's behalf.
+
+### Client work on the connector
+
+Use `find_clients` with `coffeeConnect.crm.read` to resolve a client by
+name or email. Check the matching contact before using its `contact_hash`.
+For teammates, use `search_workspace` and a `user_hash`.
+
+- `draft_proposal` needs `coffeeConnect.finance.write`, a title and a
+  plain-language `scope` describing the work.
+- `draft_invoice` needs `coffeeConnect.finance.write` to save and
+  `coffeeConnect.finance.read` to load invoice settings. Confirm the client,
+  currency, dates and items. Use decimal strings for `quantity` and
+  `unit_price`. For example, enter 26.25 AUD as `"26.25"`.
+- `request_client_documents` can notify the client. Confirm the recipient
+  and items first. For a checklist alone, keep the draft in the conversation.
 
 ## Choose the workspace
 

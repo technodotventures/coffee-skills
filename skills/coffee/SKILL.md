@@ -18,10 +18,11 @@ claude mcp add-json coffee '{
 }'
 ```
 
-Choose the [minimum permissions][guide] for the request. Ask before widening
-access. For meetings, include `coffeeConnect.meeting.read`. Separate
-multiple scopes with spaces. The user opens `/mcp` and approves access in
-their browser. Keep credentials, tokens and authorization codes out of chat.
+Choose the [minimum permissions][guide] with the user before signing in.
+Use `coffeeConnect.meeting.read` for transcripts. To edit a task, add
+`coffeeConnect.workspace.write` alongside the read scope. Separate scopes
+with spaces. The user opens `/mcp` and approves access in their browser.
+Ask before widening access. Keep credentials, tokens and codes out of chat.
 
 ## Choose a workspace
 
@@ -90,13 +91,16 @@ Create follow-up tasks or save notes only when asked.
 
 ## Prepare client work
 
-Verify the client and relevant records. On the connector, use
-`draft_proposal` for a private proposal and `draft_invoice` for an unsent
-invoice. Confirm dates, currency and line items. Use decimal strings for
-quantities and prices in major currency units. Confirm any time entries
-before including them, since even a draft can mark them billed. Keep drafts
-for human review. Confirm recipients and content before sending data outside
-the workspace or notifying anyone through `request_client_documents`.
+On the connector, use `find_clients` to resolve the client's `contact_hash`
+by name or email. Confirm the match. Use `draft_proposal` for a private
+proposal and `draft_invoice` for an unsent invoice. Both need finance write
+access. Reading invoice settings also needs finance read access.
+
+Confirm dates, currency and line items. Use decimal strings for quantities
+and unit prices. Enter 26.25 AUD as `"26.25"`. Include time only if the tool
+accepts them and the user confirmed them. Even a draft can mark them billed.
+Keep drafts for human review. Confirm recipients and content before sending
+data outside the workspace or using `request_client_documents`.
 
 ## Verify actions
 
