@@ -15,11 +15,13 @@ workspace content is enough for the task example below.
 The [Coffee skill](skills/coffee/SKILL.md) adds `/coffee` to Claude Code.
 Installing it and connecting to Coffee are separate steps.
 
-From the root of this checkout, run the following to install for your account.
-The command leaves an existing skill in place.
+From the root of this checkout, install the skill for your account. The
+command uses Claude Code's configuration directory and preserves an existing
+skill. For a project install, replace the first line with
+`dest="/path/to/your/project/.claude/skills/coffee"` using your project path.
 
 ```sh
-dest="$HOME/.claude/skills/coffee"
+dest="${CLAUDE_CONFIG_DIR:-${HOME:?}/.claude}/skills/coffee"
 if [ -e "$dest/SKILL.md" ] || [ -L "$dest/SKILL.md" ]; then
   printf 'Kept existing %s/SKILL.md\n' "$dest"
 else
@@ -27,11 +29,14 @@ else
 fi
 ```
 
-For a project install, set `dest` to the project's `.claude/skills/coffee`
-directory instead. If a skill already exists there, compare it with the
-checkout before updating it.
+If the command kept an existing file, compare it with the checkout before
+updating it.
 
-Open Claude Code in the connected project and try this read-only request.
+## Check the installation
+
+Open Claude Code in the project where you added the server. Check that
+`/skills` lists `coffee` and `/mcp` shows a connected Coffee server, then try
+this read-only request.
 
 ```text
 /coffee Show my unfinished tasks. Group them by project and include links.
