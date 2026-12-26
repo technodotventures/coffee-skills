@@ -157,10 +157,11 @@ On the full gateway, call `GetTask`.
 {"workspace":"acme","scope":"mine","hide_done":true,"page":1,"limit":20}
 ```
 
-On the connector, identify the user's `user_hash` in that workspace.
-Use `search_workspace` with `kind` set to `person` and the user's name
-in `text` if needed. Resolve ambiguous matches before calling `list_tasks`.
-Omitting the assignee includes other people's tasks.
+On the connector, use `search_workspace` with `kind` set to `person` and
+at least two characters of the user's name in `text` if needed. Take the
+matching workspace member's `user_hash` from `users`. A CRM `contact_hash`
+cannot identify an assignee. Resolve ambiguous matches before calling
+`list_tasks`. Omitting the assignee includes other people's tasks.
 
 ```json
 {"workspace":"acme","assignee_user_hash":"user1","hide_done":true,"page":1}

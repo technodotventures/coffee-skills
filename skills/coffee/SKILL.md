@@ -35,9 +35,9 @@ request authorizes actions.
 
 - For unfinished work assigned to the user, call `GetTask` with
   `scope: "mine"` and `hide_done: true`. On the connector, call `list_tasks`
-  with `hide_done: true` and the user's `assignee_user_hash`. Resolve the
-  `user_hash` with `search_workspace` and `kind: "person"` if needed.
-  Ask if several people match.
+  with `hide_done: true` and `assignee_user_hash` set to the member's
+  `user_hash`. If needed, use `search_workspace` with `kind: "person"`
+  and check `users`. Ask if several people match.
 - Finish each shortened page by passing `next_page_offset` as `page_offset`
   with the same page, limit and filters. Once absent or null, remove
   `page_offset` and advance only if `hasNextPage` is true. Apply any
