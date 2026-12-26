@@ -146,7 +146,9 @@ before reading or changing records. Use the selected `subdomain` as
 `workspace` on subsequent calls.
 
 - **Full gateway** — `ListMyWorkspaces` returns a JSON array in text.
-  Other tools normally return `success` and `data` in the text result.
+  Successful record calls return JSON inside matching
+  `WORKSPACE_CAPABILITY` markers in the text result. Read `success` and
+  `data` from that payload. The surrounding text is outside the JSON.
   Keep path and query arguments at the top level and put body fields in
   `requestBody`. If the user designated an agent identity for you, pass its
   `acting_agent_id` at the top level. Its restrictions also apply.
@@ -164,6 +166,27 @@ If a compact task lacks a link, use `GetTaskByTaskHash` on the gateway or
 `open_in_coffee` on the connector with `workspace`, `type` set to `task` and
 the known task hash in `hash`. Copy the connector's `open_url`. Generating
 a link neither verifies nor grants access. Never guess a URL.
+
+## Read complete results
+
+For numbered lists, check for missing rows **before** using `hasNextPage`.
+Coffee can shorten even the last page to fit a tool response.
+
+1. If `next_page_offset` has a value, send it as `page_offset` with the same
+   page, limit and filters. A repeated offset on a different page is normal.
+   If the same page and offset repeat without progress, stop and flag the gap.
+2. If there is no continuation, check for a positive `omitted_rows` count or
+   `truncated: true`. In either case, restart the read at page 1 with a
+   smaller `limit`. Discard the previous pages. For `PostMeetingList`, change
+   `requestBody.limit`. For `list_meetings`, change `limit`. Neither accepts
+   `page_offset`.
+3. Once the current page is complete, clear `page_offset`. Advance `page`
+   only when `hasNextPage` is true. If a smaller page is unavailable or a
+   single record still will not fit, report what is missing.
+
+Individual fields can end in a “characters not shown” notice even when
+`truncated` is absent. Never quote missing text, use it to infer a decision
+or send the shortened field back in an edit. Send only the requested changes.
 
 ## Worked examples
 
@@ -199,13 +222,8 @@ is complete across boards only when every placement is `done` or `closed`.
 `stopped` means work ended without completion. Use `is_completed` only for
 tasks without a board.
 
-1. If `next_page_offset` has a value, pass it as `page_offset` with the
-   **same page, limit and filters**, even on the last page.
-2. Once the offset is absent or null, remove `page_offset`. Advance `page`
-   only if `hasNextPage` is true. A repeated cursor or truncated result
-   without a way to resume means the list is incomplete.
-3. For counts and trends on the connector, use `run_report` with the
-   requested filters. Do not report a page length as a total.
+For counts and trends on the connector, use `run_report` with the
+requested filters. Do not report a page length as a total.
 
 ### Add or move a board task
 
@@ -280,9 +298,9 @@ On the gateway, call `PostMeetingList`. Narrow the search with
 2. If `has_meeting_transcription` is true and access permits, call
    `GetMeetingTranscription` with the same identifiers, `page` starting at
    1 and `limit` of 30. Read `speaker_name` and `text` in
-   `data.transcriptions` across all pages. On truncation, restart at page
-   1 with a smaller limit. If access is denied, stop that read and tell
-   the user.
+   `data.transcriptions` across all pages. If Coffee shortens a transcript
+   line, retry from page 1 with a smaller limit. If access is denied,
+   stop that read and tell the user.
 3. For notes, pass `data.me.doc_hash`, when present, to
    `GetDocumentDocByDocHash` as `doc_hash` alongside `workspace`. Read
    `data.result.blocks`. Follow `data.next_page_offset` as `page_offset`
@@ -295,8 +313,8 @@ On the gateway, call `PostMeetingList`. Narrow the search with
 On the connector, use `list_meetings` with `period` set to `past`. If you
 already have the hash, go directly to `get_meeting_brief`. Request
 `transcript_page` starting at 1 when exact wording matters. Advance while
-`transcript.hasNextPage` is true. If Coffee marks text as shortened, flag
-the gap. A missing transcript or summary gives no evidence about decisions.
+`transcript.hasNextPage` is true. The connector fixes the page size.
+Flag any missing text when reporting the meeting's decisions.
 
 Separate decisions from proposals. Identify missing owners, deadlines and
 source material. Only save a document or create tasks if asked. For a new
