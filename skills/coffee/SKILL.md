@@ -39,12 +39,13 @@ request authorizes actions.
 
 ## Read complete results
 
-Finish a shortened page before checking `hasNextPage`, even on the last
-page. Pass `next_page_offset` as `page_offset` with the same page, limit
-and filters. Clear the offset when advancing. If no continuation is given,
-check for a positive `omitted_rows` count or `truncated: true`. In either case,
-restart the read at page 1 with a smaller limit if possible. Flag remaining
-gaps. Never send a field marked “characters not shown” back in an edit.
+On numbered lists, finish each page before checking `hasNextPage`. Pass
+`next_page_offset` as `page_offset` with the same page, limit and filters.
+Clear the offset when advancing. Stop if the same page and offset repeat
+without progress. If a page has no continuation but shows `omitted_rows`
+above zero or `truncated: true`, restart at page 1 with a smaller limit if
+possible. Flag remaining gaps. Never send shortened fields back in an
+edit, even if only one field has a “characters not shown” notice.
 
 ## Find tasks
 
@@ -55,7 +56,8 @@ gaps. Never send a field marked “characters not shown” back in an edit.
   and check `users`. Ask if several people match.
 - On compact pages, apply `common_fields` and resolve board placements from
   `task_projects[task_project_index]` on that page. Count each `task_hash`
-  once but retain all relevant placements. Use `run_report` for totals.
+  once but retain all relevant placements. On the connector, use
+  `run_report` for totals.
 - A task is complete across boards when every placement's
   `task_status.task_status_type` is `done` or `closed`. Use `is_completed`
   only for tasks without a board.
@@ -94,15 +96,18 @@ Create follow-up tasks or save notes only when asked.
 ## Prepare client work
 
 On the connector, use `find_clients` to resolve the client's `contact_hash`
-by name or email. Confirm the match. Use `draft_proposal` for a private
-proposal and `draft_invoice` for an unsent invoice. Both need finance write
-access. Reading invoice settings also needs finance read access.
+by name or email. Confirm the match. Both draft tools need finance write
+access. Keep drafts for human review.
 
-Confirm dates, currency and line items. Use decimal strings for quantities
-and unit prices. Enter 26.25 AUD as `"26.25"`. Include time only if the tool
-accepts them and the user confirmed them. Even a draft can mark them billed.
-Keep drafts for human review. Confirm recipients and content before sending
-data outside the workspace or using `request_client_documents`.
+- Give `draft_proposal` a title and a plain-language `scope`. Only a person
+  can send the proposal.
+- `draft_invoice` also needs finance read access for settings. Confirm the
+  client, dates, currency and items. Use decimal strings for quantities
+  and unit prices. Enter 26.25 AUD as `"26.25"`. Include time entries only
+  if the tool accepts them and the user confirmed them. Even an unsent
+  draft can mark those entries as billed.
+- Confirm recipients and content before using `request_client_documents`
+  or sending data outside the workspace.
 
 ## Verify actions
 

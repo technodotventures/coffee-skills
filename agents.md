@@ -141,21 +141,6 @@ A wider grant cannot add gateway tools to the connector.
 - Approval decisions belong to people. Never request the separate
   `coffeeConnect.approval.all` scope or approve work on the user's behalf.
 
-### Client work on the connector
-
-Use `find_clients` with `coffeeConnect.crm.read` to resolve a client by
-name or email. Check the matching contact before using its `contact_hash`.
-For teammates, use `search_workspace` and a `user_hash`.
-
-- `draft_proposal` needs `coffeeConnect.finance.write`, a title and a
-  plain-language `scope` describing the work.
-- `draft_invoice` needs `coffeeConnect.finance.write` to save and
-  `coffeeConnect.finance.read` to load invoice settings. Confirm the client,
-  currency, dates and items. Use decimal strings for `quantity` and
-  `unit_price`. For example, enter 26.25 AUD as `"26.25"`.
-- `request_client_documents` can notify the client. Confirm the recipient
-  and items first. For a checklist alone, keep the draft in the conversation.
-
 ## Choose the workspace
 
 Run the workspace tool with no arguments. Match the user's workspace or
@@ -355,6 +340,21 @@ and any approved sharing. The separate `document_hash` addresses its blocks.
 }
 ```
 
+### Prepare client work on the connector
+
+Use `find_clients` with `coffeeConnect.crm.read` to resolve a client by
+name or email. Check the matching contact before using its `contact_hash`.
+
+- `draft_proposal` needs `coffeeConnect.finance.write`, a title and a
+  plain-language `scope` describing the work. Only a person can send it.
+- `draft_invoice` needs `coffeeConnect.finance.write` to save and
+  `coffeeConnect.finance.read` to load invoice settings. Confirm the title,
+  `client_name`, currency, `issued_on` and `due_on` dates and line items.
+  Use decimal strings for `quantity` and `unit_price`. For example, enter
+  26.25 AUD as `"26.25"`. Verify the saved total before reporting it.
+- `request_client_documents` can notify the client. Confirm the recipient
+  and items first. For a checklist alone, keep the draft in the conversation.
+
 ### Assign a Coffee agent
 
 Agents use the workspace budget. Get the user's approval before assigning
@@ -395,8 +395,8 @@ calling `PostAiAgentsAssignTask` on the gateway.
 
 ## Guardrails
 
-- Confirm recipients and content before sending messages, requesting client
-  documents, notifying assignees or sharing data outside the workspace.
+- Confirm recipients and content before sending messages, notifying
+  assignees or sharing data outside the workspace.
   Keep proposals, invoices, campaigns and portal edits as drafts for human
   review. Confirm any time entries before including them in an invoice.
   Even an unsent draft can mark those entries as billed.
