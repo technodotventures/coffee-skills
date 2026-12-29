@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://meetcoffee.ai"><img src="https://raw.githubusercontent.com/technodotventures/.github/main/profile/cards/coffee-skills.png" width="560" alt="Coffee: agent skills and MCP setup"></a>
+</p>
+
 # Coffee for MCP clients
 
 Use [Coffee](https://meetcoffee.ai) to find tasks, summarize meetings and
@@ -54,7 +58,7 @@ For another destination, replace the `dest` line using the table below.
 
 | Install for | Replacement line |
 | --- | --- |
-| [Codex, personal](https://developers.openai.com/codex/skills/) | `dest="${HOME:?}/.agents/skills/coffee"` |
+| [Codex, personal](https://learn.chatgpt.com/docs/build-skills) | `dest="${HOME:?}/.agents/skills/coffee"` |
 | Claude Code, one project | `dest="/path/to/project/.claude/skills/coffee"` |
 | Codex, one project | `dest="/path/to/project/.agents/skills/coffee"` |
 
@@ -65,3 +69,7 @@ before replacing it.
 Look for `coffee` in `/skills`. If missing, run `/reload-skills` in Claude Code
 or restart Codex. Prefix the request above with `/coffee` or `$coffee`
 to invoke it explicitly.
+
+---
+
+Questions or problems? [Open an issue](https://github.com/technodotventures/coffee-skills/issues) or [contact us](https://techno.meetcoffee.ai/forms/HwE4bWORqBSXcR). Built by [Techno Ventures](https://techno.ventures).

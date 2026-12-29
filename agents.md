@@ -52,7 +52,7 @@ If `coffee` already exists, inspect it with `claude mcp get coffee`.
 Repeating `add-json` leaves the existing setup unchanged. To sign in, run
 `claude mcp login coffee` or choose Coffee in `/mcp`.
 
-#### [Codex CLI](https://developers.openai.com/codex/mcp/)
+#### [Codex CLI](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 Add or update this section in `~/.codex/config.toml`
 (`$CODEX_HOME/config.toml` if configured). Scopes go in an array.
